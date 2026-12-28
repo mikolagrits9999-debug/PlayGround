@@ -1,0 +1,78 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<title>TEARDOWN</title>
+<style>
+@import url('https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700;800&family=Inter:wght@500;700&display=swap');
+html,body{margin:0;width:100%;height:100%;overflow:hidden;background:#111;font-family:Inter,Arial,sans-serif;color:#eee;touch-action:none} 
+body{overscroll-behavior:none}.grain{pointer-events:none;position:fixed;inset:0;z-index:20;opacity:.035;background-image:url("data:image/svg+xml,%3Csvg viewBox='0 0 160 160' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.8' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)' opacity='.8'/%3E%3C/svg%3E")}
+#game{display:block;width:100vw;height:100vh;cursor:crosshair}.topbar{position:fixed;left:22px;right:22px;top:18px;height:54px;display:flex;align-items:center;justify-content:space-between;pointer-events:none}.brand{font-family:'Barlow Condensed',Impact,sans-serif;font-size:31px;font-weight:800;letter-spacing:-1px;text-shadow:0 2px 12px #000}.brand b{color:#f5c542}.stats{display:flex;gap:8px}.pill{height:36px;box-sizing:border-box;padding:8px 12px;border:1px solid rgba(255,255,255,.11);background:rgba(18,20,21,.82);backdrop-filter:blur(8px);font-family:'Barlow Condensed',sans-serif;font-size:17px;font-weight:700}.pill span{color:#f5c542}.bottom{position:fixed;left:50%;bottom:18px;transform:translateX(-50%);display:flex;gap:6px}.tool{pointer-events:auto;width:82px;height:54px;border:1px solid rgba(255,255,255,.12);background:rgba(18,20,21,.88);color:#ddd;cursor:pointer;font-family:'Barlow Condensed',sans-serif;font-weight:700;text-align:center;padding:4px 4px 2px}.tool:hover,.tool.active{border-color:#f5c542;background:#26230f}.tool .icon{display:block;font-size:21px;height:24px}.tool .name{display:block;font-size:13px}.tool small{font-size:10px;color:#888}.panel{position:fixed;z-index:10;inset:0;display:flex;align-items:center;justify-content:center;background:rgba(8,9,9,.72);backdrop-filter:blur(5px)}.panel.hidden{display:none}.card{width:min(460px,calc(100vw - 40px));box-sizing:border-box;border:1px solid rgba(255,255,255,.12);background:#171918;padding:36px 38px 32px;box-shadow:0 24px 80px #000}.kicker{font-family:'Barlow Condensed',sans-serif;color:#f5c542;font-size:15px;font-weight:800;letter-spacing:3px}.card h1{font-family:'Barlow Condensed',sans-serif;font-size:58px;line-height:.86;margin:12px 0 16px}.card p{color:#aaa;font-size:13px;line-height:1.6;margin:0 0 24px}.bigbtn{pointer-events:auto;width:100%;height:48px;border:0;background:#f5c542;color:#111;font-family:'Barlow Condensed',sans-serif;font-size:18px;font-weight:800;cursor:pointer}.bigbtn:hover{background:#ffd75a}.brief-row{display:flex;justify-content:space-between;margin:18px 0;padding:12px 0;border-top:1px solid #333;border-bottom:1px solid #333;font-family:'Barlow Condensed',sans-serif;font-size:17px}.brief-row b{color:#f5c542}.toast{position:fixed;z-index:8;left:50%;top:92px;transform:translate(-50%,-15px);opacity:0;background:#f5c542;color:#111;padding:9px 14px;font-family:'Barlow Condensed',sans-serif;font-weight:800;transition:.25s;pointer-events:none}.toast.show{opacity:1;transform:translate(-50%,0)}
+@media(max-width:700px){.topbar{left:10px;right:10px;top:8px}.brand{font-size:23px}.pill{height:32px;padding:7px 8px;font-size:14px}.stats .pill:nth-child(2){display:none}.bottom{bottom:8px}.tool{width:66px;height:49px}.card h1{font-size:48px}.card{padding:28px 24px}}
+</style></head>
+<body>
+<canvas id="game"></canvas><div class="grain"></div>
+<div class="topbar"><div class="brand">TEAR<b>DOWN</b></div><div class="stats"><div class="pill">JOB <span id="level">01</span></div><div class="pill">TARGET <span id="target">0%</span></div><div class="pill">TIME <span id="time">03:00</span></div></div></div>
+<div class="bottom">
+<button class="tool active" data-tool="sledge"><span class="icon">⚒</span><span class="name">SLEDGE</span><small>1</small></button>
+<button class="tool" data-tool="cannon"><span class="icon">●</span><span class="name">CANNON</span><small>2</small></button>
+<button class="tool" data-tool="bomb"><span class="icon">◉</span><span class="name">CHARGE</span><small>3</small></button>
+</div>
+<div id="toast" class="toast"></div>
+<div id="panel" class="panel"><div class="card"><div class="kicker">CONTRACT 01 / WARD 7</div><h1 id="panelTitle">CLEAR THE LOT</h1><p id="panelText">Demolish the target structure. Use every tool in the yard. The clock starts when you begin.</p><div class="brief-row"><span>OBJECTIVE</span><b id="objective">70% damage</b></div><button id="startBtn" class="bigbtn">BEGIN CONTRACT</button></div></div>
+<script>
+const canvas=document.getElementById('game'),ctx=canvas.getContext('2d');let W,H,DPR;
+function resize(){DPR=Math.min(devicePixelRatio||1,2);W=innerWidth;H=innerHeight;canvas.width=W*DPR;canvas.height=H*DPR;canvas.style.width=W+'px';canvas.style.height=H+'px';ctx.setTransform(DPR,0,0,DPR,0,0)}addEventListener('resize',resize);resize();
+const palettes=['#d6c9a9','#b9ad91','#9e9278','#c83e32','#6f7471','#343936'];
+let blocks=[],particles=[],projectiles=[],tool='sledge',level=0,running=false,timeLeft=180,startTime,shake=0,mouse={x:W/2,y:H/2,down:false};
+const levels=[
+ {title:'CLEAR THE LOT',name:'Warehouse',goal:.70,seconds:180,layout:'warehouse'},
+ {title:'BREAK THE WALL',name:'Blockhouse',goal:.65,seconds:150,layout:'block'},
+ {title:'LEVEL THE HANGAR',name:'Hangar',goal:.75,seconds:200,layout:'hangar'}
+];
+function iso(x,y,z=0){let s=Math.min(W/56,H/34);return {x:W/2+x*s-y*s*.72,y:H*.57+(x+y)*s*.28-z*s}}
+function rect(r,fill,stroke='rgba(0,0,0,.25)',lw=1){ctx.fillStyle=fill;ctx.fillRect(r.x,r.y,r.w,r.h);if(stroke){ctx.strokeStyle=stroke;ctx.lineWidth=lw;ctx.strokeRect(r.x,r.y,r.w,r.h)}}
+function addBlock(gx,gy,w,h,z,type='brick',target=true,hp=3){blocks.push({gx,gy,w,h,z,type,target,hp,maxhp:hp,x:gx,y:gy,vx:0,vy:0,vz:0,angle:0,va:0,dead:false})}
+function makeLevel(){blocks=[];particles=[];projectiles=[];const L=levels[level];
+ if(L.layout==='warehouse'){for(let y=-3;y<=3;y++)for(let x=-7;x<=7;x++){if((y==-3||y==3)&&x>-5&&x<5&&x%2==0)continue;addBlock(x,y,1.8,2.2,0,'concrete',false,4)}for(let z=0;z<3;z++)for(let y=-3;y<=3;y+=6)for(let x=-6;x<=6;x+=3){if(y==-3&&x==0&&z<2)continue;addBlock(x,y,2.4,2.4,1+z*2.1,'brick',true,2)}for(let z=0;z<3;z++)for(let x=-6;x<=6;x+=3)for(let y=-2;y<=2;y+=4)addBlock(x,y,2.4,2.4,1+z*2.1,'brick',true,2)}
+ if(L.layout==='block'){for(let y=-4;y<=4;y++)for(let x=-4;x<=4;x++){if(Math.abs(x)==4&&y>1&&y<3)continue;addBlock(x,y,1.9,1.9,0,'concrete',false,4)}for(let z=0;z<5;z++)for(let x=-4;x<=4;x+=2)for(let y=-4;y<=4;y+=8)addBlock(x,y,1.8,1.8,1+z*1.8,'brick',true,2);for(let z=0;z<4;z++)for(let y=-3;y<=3;y++)addBlock(0,y,2,2,1+z*1.9,'brick',true,2)}
+ if(L.layout==='hangar'){for(let y=-5;y<=5;y++)for(let x=-8;x<=8;x++){if(y%5==0&&x>-6&&x<6&&Math.abs(y)==5)continue;addBlock(x,y,1.8,1.8,0,'concrete',false,4)}for(let z=0;z<4;z++){for(let x=-7;x<=7;x+=2){let c=Math.abs(x)<5?1:2;if(z<3)addBlock(x,-4,2,2,1+z*1.8,'brick',true,c);addBlock(x,4,2,2,1+z*1.8,'brick',true,c)}for(let y=-3;y<=3;y+=2)addBlock(-7,y,2,2,1+z*1.8,'brick',true,2);for(let y=-3;y<=3;y+=2)addBlock(7,y,2,2,1+z*1.8,'brick',true,2)}}
+ timeLeft=levels[level].seconds;updateHUD();}
+function blockColor(b){if(b.dead)return '#6d4b35';if(b.type==='concrete')return palettes[b.hp<2?4:5];if(b.target)return '#b85a48';return palettes[1]}
+function drawBlock(b){let p=iso(b.x,b.y,b.z),s=Math.min(W/56,H/34),w=b.w*s,h=b.h*s*.55,top=iso(b.x+b.w*.5,b.y+b.h*.5,b.z+b.h*.55);let cx=p.x+b.w*s*.5, cy=p.y-b.z*s*.55;ctx.save();ctx.translate(cx,cy);ctx.rotate(b.angle);let wh=b.w*s,hh=b.h*s*.55;ctx.fillStyle=blockColor(b);ctx.beginPath();ctx.moveTo(-wh*.5,-hh*.5);ctx.lineTo(0,-hh);ctx.lineTo(wh*.5,-hh*.5);ctx.lineTo(0,0);ctx.closePath();ctx.fill();ctx.strokeStyle='rgba(20,20,20,.45)';ctx.stroke();ctx.fillStyle=b.type==='concrete'?'#595d5a':'#96503e';ctx.beginPath();ctx.moveTo(-wh*.5,-hh*.5);ctx.lineTo(0,0);ctx.lineTo(0,hh*.95);ctx.lineTo(-wh*.5,hh*.45);ctx.closePath();ctx.fill();ctx.stroke();ctx.fillStyle=blockColor(b);ctx.beginPath();ctx.moveTo(wh*.5,-hh*.5);ctx.lineTo(0,0);ctx.lineTo(0,hh*.95);ctx.lineTo(wh*.5,hh*.45);ctx.closePath();ctx.fill();ctx.stroke();ctx.restore()}
+function drawWorld(){ctx.clearRect(0,0,W,H);let g=ctx.createLinearGradient(0,0,0,H);g.addColorStop(0,'#9aa0a0');g.addColorStop(.55,'#7f8582');g.addColorStop(1,'#555b57');ctx.fillStyle=g;ctx.fillRect(0,0,W,H);ctx.fillStyle='#a7aaa3';ctx.fillRect(0,H*.57,W,H*.43);
+ let grid=22,s=Math.min(W/56,H/34);ctx.strokeStyle='rgba(40,43,41,.16)';ctx.lineWidth=1;for(let i=-grid;i<=grid;i++){let a=iso(i,-grid,0),b=iso(i,grid,0);ctx.beginPath();ctx.moveTo(a.x,a.y);ctx.lineTo(b.x,b.y);ctx.stroke();a=iso(-grid,i,0);b=iso(grid,i,0);ctx.beginPath();ctx.moveTo(a.x,a.y);ctx.lineTo(b.x,b.y);ctx.stroke()}
+ // distant silhouettes
+ ctx.fillStyle='#68706d';for(let i=0;i<7;i++){let x=i*W/6-40,h=40+(i%3)*28;ctx.fillRect(x,H*.57-h,W/8,h)}
+ blocks.sort((a,b)=>(a.x+a.y)-(b.x+b.y)||b.z-a.z);for(const bl of blocks)drawBlock(bl);
+ for(const p of particles){ctx.globalAlpha=Math.max(0,p.life);ctx.fillStyle=p.color;ctx.beginPath();ctx.arc(p.x,p.y,p.r,0,Math.PI*2);ctx.fill()}ctx.globalAlpha=1;
+ for(const p of projectiles){ctx.fillStyle='#20221f';ctx.beginPath();ctx.arc(p.x,p.y,7,0,7);ctx.fill();ctx.strokeStyle='#f5c542';ctx.stroke()}
+ if(mouse.x&&running){ctx.strokeStyle='rgba(245,197,66,.35)';ctx.setLineDash([5,5]);ctx.beginPath();ctx.arc(mouse.x,mouse.y,tool==='bomb'?58:tool==='cannon'?25:18,0,7);ctx.stroke();ctx.setLineDash([])}
+}
+function damageAt(mx,my,radius){let hit=[];for(const b of blocks){if(b.dead)continue;let p=iso(b.x+b.w*.5,b.y+b.h*.5,b.z+b.h*.35);if(Math.hypot(p.x-mx,p.y-my)<radius){hit.push(b);b.hp-=tool==='bomb'?4:tool==='cannon'?2:1;if(b.hp<=0){b.dead=true;b.vx=(Math.random()-.5)*4;b.vy=Math.random()*3+.5;b.va=(Math.random()-.5)*.12;spawnParticles(p.x,p.y,b.target?5:3)}}}return hit.length}
+function spawnParticles(x,y,n){for(let i=0;i<n;i++)particles.push({x,y,vx:(Math.random()-.5)*180,vy:-40-Math.random()*160,r:2+Math.random()*5,life:1,color:['#a99a7c','#7d7668','#c64a38','#4a4b47'][Math.floor(Math.random()*4)]})}
+function update(dt){if(running){timeLeft-=dt;if(timeLeft<=0){timeLeft=0;fail()}updateHUD()}
+ for(const b of blocks){if(!b.dead)continue;b.vy+=650*dt;b.x+=b.vx*dt;b.y+=b.vy*dt*.02;b.angle+=b.va*dt;b.z=Math.max(0,b.z-b.vy*.001*dt)}
+ for(const p of particles){p.life-=dt*.8;p.vy+=300*dt;p.x+=p.vx*dt;p.y+=p.vy*dt;p.r*=.995}
+ particles=particles.filter(p=>p.life>0);
+ for(const p of projectiles){p.vy+=600*dt;p.x+=p.vx*dt;p.y+=p.vy*dt;if(p.y>H*.63){damageAt(p.x,p.y,35);shake=8;spawnParticles(p.x,p.y,12);p.dead=true}}
+ projectiles=projectiles.filter(p=>!p.dead);
+ shake*=.88;
+}
+let last=performance.now();function loop(now){let dt=Math.min(.032,(now-last)/1000);last=now;update(dt);drawWorld();requestAnimationFrame(loop)}requestAnimationFrame(loop);
+function destruction(){let target=blocks.filter(b=>b.target);let dead=target.filter(b=>b.dead).length;return target.length?dead/target.length:0}
+function updateHUD(){document.getElementById('level').textContent=String(level+1).padStart(2,'0');document.getElementById('target').textContent=Math.round(destruction()*100)+'%';let m=Math.floor(Math.max(0,timeLeft)/60),s=Math.floor(Math.max(0,timeLeft)%60);document.getElementById('time').textContent=String(m).padStart(2,'0')+':'+String(s).padStart(2,'0');if(running&&destruction()>=levels[level].goal)win()}
+function toast(t){let e=document.getElementById('toast');e.textContent=t;e.classList.add('show');clearTimeout(e._t);e._t=setTimeout(()=>e.classList.remove('show'),1300)}
+function win(){running=false;let card=document.querySelector('.card');document.getElementById('panelTitle').textContent=level===levels.length-1?'ALL CLEAR':'TARGET DOWN';document.querySelector('.kicker').textContent='CONTRACT '+String(level+1).padStart(2,'0')+' / COMPLETE';document.getElementById('panelText').textContent=level===levels.length-1?'Every contract is finished. The yard is yours.':'Sector secured. Your next contract is ready.';document.getElementById('objective').textContent=Math.round(destruction()*100)+'% destroyed';document.getElementById('startBtn').textContent=level===levels.length-1?'PLAY AGAIN':'NEXT CONTRACT';document.getElementById('panel').classList.remove('hidden')}
+function fail(){running=false;document.querySelector('.kicker').textContent='CONTRACT FAILED';document.getElementById('panelTitle').textContent='TIME EXPIRED';document.getElementById('panelText').textContent='The structure is still standing. Review the loadout and try again.';document.getElementById('objective').textContent=Math.round(destruction()*100)+'% destroyed';document.getElementById('startBtn').textContent='RETRY CONTRACT';document.getElementById('panel').classList.remove('hidden')}
+function begin(){document.getElementById('panel').classList.add('hidden');if(document.getElementById('startBtn').textContent==='PLAY AGAIN'){level=0}else if(document.getElementById('startBtn').textContent==='NEXT CONTRACT'){level=(level+1)%levels.length}else if(document.getElementById('startBtn').textContent==='RETRY CONTRACT'){}makeLevel();running=true;startTime=performance.now();toast('CONTRACT STARTED')}
+document.getElementById('startBtn').onclick=begin;
+document.queryForEach=null;
+document.querySelectorAll('.tool').forEach(b=>b.onclick=()=>{tool=b.dataset.tool;document.querySelectorAll('.tool').forEach(x=>x.classList.remove('active'));b.classList.add('active')});
+addEventListener('keydown',e=>{if(e.key==='1')tool='sledge';if(e.key==='2')tool='cannon';if(e.key==='3')tool='bomb';document.querySelectorAll('.tool').forEach(x=>x.classList.toggle('active',x.dataset.tool===tool))});
+function pointer(e){let r=canvas.getBoundingRect?canvas.getBoundingRect():canvas.getBoundingClientRect();let p=e.touches?e.touches[0]:e;mouse.x=p.clientX-r.left;mouse.y=p.clientY-r.top}
+canvas.addEventListener('mousemove',pointer);canvas.addEventListener('touchmove',e=>{e.preventDefault();pointer(e)},{passive:false});
+function act(e){pointer(e);if(!running)return;if(tool==='sledge'){let n=damageAt(mouse.x,mouse.y,23);shake=n?3:0;if(n)spawnParticles(mouse.x,mouse.y,4)}else if(tool==='bomb'){damageAt(mouse.x,mouse.y,58);shake=12;spawnParticles(mouse.x,mouse.y,18)}else{projectiles.push({x:mouse.x,y:-20,vx:(mouse.x-W/2)*.08,vy:180+Math.random()*40,dead:false})}}
+canvas.addEventListener('mousedown',e=>{mouse.down=true;act(e)});canvas.addEventListener('mouseup',()=>mouse.down=false);canvas.addEventListener('mousemove',e=>{if(mouse.down&&tool==='sledge')act(e)});canvas.addEventListener('touchstart',e=>{e.preventDefault();act(e)},{passive:false});
+makeLevel();
+</script></body></html>
