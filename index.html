@@ -1,0 +1,185 @@
+<!doctype html>
+<html lang="ru">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover, maximum-scale=1.0, user-scalable=no" />
+    <meta name="theme-color" content="#090b0a" />
+    <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='10' fill='%23090b0a'/%3E%3Cpath d='M12 14h24v8H21v6h13v8H21v14h-9z' fill='%23e8e3d8'/%3E%3Cpath d='M46 14h8v36h-8z' fill='%23c53b2c'/%3E%3C/svg%3E" />
+    <meta name="description" content="ПОБЕГ С ТЦК — атмосферный 3D-хоррор от первого лица о ночном побеге из районного ТЦК." />
+    <title>ПОБЕГ С ТЦК</title>
+  </head>
+  <body>
+    <div id="app">
+      <canvas id="game-canvas" aria-label="Игровое поле"></canvas>
+      <div id="fx-vignette" aria-hidden="true"></div>
+      <div id="fx-grain" aria-hidden="true"></div>
+      <div id="fx-damage" aria-hidden="true"></div>
+
+      <!-- ЗАГРУЗКА -->
+      <section id="boot" class="screen">
+        <div class="boot-inner">
+          <div class="boot-kicker">РАЙОННЫЙ ТЦК · НОЧНАЯ СМЕНА</div>
+          <div class="boot-title">ПОБЕГ <span>С ТЦК</span></div>
+          <div class="boot-bar"><div id="boot-bar-fill"></div></div>
+          <div id="boot-status" class="boot-status">Пробуем открыть замок...</div>
+        </div>
+      </section>
+
+      <!-- ГЛАВНОЕ МЕНЮ -->
+      <section id="menu" class="screen hidden" aria-label="Главное меню">
+        <div class="menu-shade"></div>
+        <header class="menu-top">
+          <div class="brand">
+            <span class="brand-mark">13</span>
+            <div>
+              <div class="brand-title">РАЙОННЫЙ ТЦК</div>
+              <div class="brand-sub">СЕКТОР НАБЛЮДЕНИЯ · НОЧНАЯ СМЕНА</div>
+            </div>
+          </div>
+          <button id="menu-sound" class="ghost-btn" type="button" aria-label="Звук">ЗВУК: ВЫКЛ</button>
+        </header>
+
+        <div class="menu-main">
+          <div class="menu-copy">
+            <div class="kicker"><span class="kicker-line"></span>ИНТЕРАКТИВНЫЙ ХОРРОР ОТ ПЕРВОГО ЛИЦА</div>
+            <h1 class="title" aria-label="ПОБЕГ С ТЦК">
+              <span class="title-line title-flicker" data-text="ПОБЕГ">ПОБЕГ</span>
+              <span class="title-line title-second"><em>С</em> ТЦК</span>
+            </h1>
+            <p class="tagline">Ночь. Чужие коридоры. Один шанс выйти тихо.<br />Или громко — но тогда уже без права на ошибку.</p>
+
+            <nav class="menu-nav" aria-label="Основные действия">
+              <button id="btn-new" class="btn btn-primary" type="button">
+                <span class="btn-index">01</span>
+                <span class="btn-label">НАЧАТЬ ПОБЕГ</span>
+                <span class="btn-arrow">→</span>
+              </button>
+              <button id="btn-continue" class="btn hidden" type="button">
+                <span class="btn-index">02</span>
+                <span class="btn-label">ПРОДОЛЖИТЬ<small id="continue-meta"></small></span>
+                <span class="btn-arrow">→</span>
+              </button>
+              <button id="btn-howto" class="btn" type="button">
+                <span class="btn-index">03</span>
+                <span class="btn-label">КАК ИГРАТЬ</span>
+                <span class="btn-arrow">→</span>
+              </button>
+              <button id="btn-settings" class="btn" type="button">
+                <span class="btn-index">04</span>
+                <span class="btn-label">НАСТРОЙКИ</span>
+                <span class="btn-arrow">→</span>
+              </button>
+            </nav>
+
+            <div class="endings-strip" id="menu-endings" aria-live="polite"></div>
+          </div>
+
+          <aside class="menu-aside" aria-hidden="true">
+            <div class="aside-card">
+              <div class="aside-row"><span>ВРЕМЯ</span><b>02:17</b></div>
+              <div class="aside-row"><span>ОБЪЕКТ</span><b>ТЦК · КОРПУС №1</b></div>
+              <div class="aside-row"><span>ОСВЕЩЕНИЕ</span><b class="flicker-text">АВАРИЙНОЕ</b></div>
+              <div class="aside-row"><span>ОХРАНА</span><b>2 СОТРУДНИКА</b></div>
+              <div class="aside-sep"></div>
+              <p>«Тишина здесь — не пустота.<br />Это то, что осталось от людей».</p>
+            </div>
+          </aside>
+        </div>
+
+        <footer class="menu-footer">
+          <div class="menu-legend">
+            <span><i class="dot dot-green"></i>АВТОСОХРАНЕНИЕ</span>
+            <span><i class="dot dot-amber"></i>СТЕЛС И ФИЗИКА</span>
+            <span><i class="dot dot-red"></i>4 ФИНАЛА</span>
+          </div>
+          <div class="menu-hint">Лучше играть в наушниках · Нажмите в любом месте, чтобы включить звук</div>
+        </footer>
+      </section>
+
+      <!-- ИГРОВОЙ ИНТЕРФЕЙС -->
+      <div id="hud" class="hidden" aria-live="off">
+        <div class="hud-topleft">
+          <div class="hud-location"><span class="live-dot"></span><span id="location-name">КОМНАТА ОЖИДАНИЯ</span></div>
+          <div class="hud-objective"><span class="objective-tag">ЦЕЛЬ</span><span id="objective-text">Осмотритесь и найдите способ открыть дверь</span></div>
+        </div>
+
+        <div class="hud-topcenter">
+          <div id="stealth-hud" class="stealth calm">
+            <span class="stealth-eye" id="stealth-icon"></span>
+            <div class="stealth-body">
+              <div class="stealth-label" id="stealth-label">ТИХО</div>
+              <div class="stealth-bar"><div id="stealth-fill"></div></div>
+            </div>
+          </div>
+        </div>
+
+        <div class="hud-topright">
+          <div class="hud-clock"><span class="clock-dot"></span><span id="hud-time">02:17</span></div>
+          <button class="icon-btn" id="hud-map" type="button" aria-label="Карта (M)" title="Карта (M)"></button>
+          <button class="icon-btn" id="hud-pause" type="button" aria-label="Пауза (Esc)" title="Пауза (Esc)"></button>
+        </div>
+
+        <div id="crosshair"><span></span></div>
+        <div id="interact-prompt" class="hidden">
+          <span class="keycap" id="prompt-key">E</span>
+          <span class="prompt-main"><span id="prompt-action">Открыть</span><span id="prompt-target"></span></span>
+        </div>
+
+        <div id="subtitle" class="hidden">
+          <span id="subtitle-speaker"></span>
+          <span id="subtitle-text"></span>
+        </div>
+
+        <div id="toasts"></div>
+        <div id="autosave-indicator" class="hidden"><span class="save-icon"></span><span>Сохранено</span></div>
+
+        <div id="quickbar-wrap">
+          <div id="quickbar-label"></div>
+          <div id="quickbar"></div>
+        </div>
+
+        <div class="hud-hints">
+          <span><b>WASD</b> идти</span>
+          <span><b>Shift</b> бег</span>
+          <span><b>C</b> присесть</span>
+          <span><b>E</b> действие</span>
+          <span><b>Tab</b> инвентарь</span>
+          <span><b>F</b> фонарь</span>
+          <span><b>M</b> карта</span>
+        </div>
+
+        <div id="hidden-mask" class="hidden">
+          <div class="hide-label"><span class="live-dot"></span>ВЫ В УКРЫТИИ<span id="hide-sub">Вас не видно, пока вы сидите тихо</span></div>
+        </div>
+
+        <div id="intro-caption" class="hidden">
+          <div class="intro-time">02:14</div>
+          <div class="intro-place">РАЙОННЫЙ ТЦК · КОМНАТА ОЖИДАНИЯ</div>
+          <div class="intro-line">Вы не помните, как здесь оказались. Дверь заперта. Где-то в коридоре — шаги.</div>
+        </div>
+      </div>
+
+      <!-- МОБИЛЬНОЕ УПРАВЛЕНИЕ -->
+      <div id="mobile-controls" class="hidden" aria-hidden="true">
+        <div id="joystick"><div id="joystick-knob"></div><span class="joystick-label">ИДТИ</span></div>
+        <div class="mobile-actions">
+          <div class="mobile-row">
+            <button id="mbtn-flashlight" class="mobile-btn small" type="button">ФОНАРЬ</button>
+            <button id="mbtn-inventory" class="mobile-btn small" type="button">РЮКЗАК</button>
+          </div>
+          <div class="mobile-row">
+            <button id="mbtn-crouch" class="mobile-btn" type="button">ПРИСЕСТЬ</button>
+            <button id="mbtn-sprint" class="mobile-btn" type="button">БЕГ</button>
+          </div>
+          <button id="mbtn-interact" class="mobile-btn primary" type="button">ДЕЙСТВИЕ</button>
+        </div>
+      </div>
+
+      <div id="modal-root"></div>
+      <div id="fade" class="hidden"></div>
+      <div id="rotate-note" class="hidden">Поверните устройство горизонтально — так удобнее играть.</div>
+    </div>
+
+    <script type="module" src="/src/main.js"></script>
+  </body>
+</html>
